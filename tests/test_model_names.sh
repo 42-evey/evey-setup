@@ -58,9 +58,26 @@ fallback_model() {
   awk '/^fallback_model:/{on=1; next} on && /^[^ #]/{exit} on && $1=="model:"{print $2; exit}' "$1"
 }
 
-# Every model the agent config names: model.default, and each model: / summary_model: value
+# Every model the agent config names: model.default, and each model: / summary_model: value.
+# A value may be quoted and may carry a trailing comment; an empty value names no model.
 agent_models() {
-  sed -n 's/^ *\(model\|summary_model\|default\): *\([A-Za-z0-9][A-Za-z0-9._:\/-]*\) *$/\2/p' "$1" | sort -u
+  awk '
+    /^[ \t]*(model|summary_model|default):/ {
+      v = $0
+      sub(/^[ \t]*[a-z_]+:[ \t]*/, "", v)
+      q = substr(v, 1, 1)
+      if (q == "\"" || q == "\047") {
+        v = substr(v, 2)
+        i = index(v, q)
+        if (i > 0) v = substr(v, 1, i - 1)
+      } else if (q == "#") {
+        v = ""
+      } else {
+        sub(/[ \t]+#.*$/, "", v)
+        sub(/[ \t]+$/, "", v)
+      }
+      if (v != "") print v
+    }' "$1" | sort -u
 }
 
 in_litellm() {
@@ -91,6 +108,8 @@ in_list() {
 }
 
 run_setup
+# AGENT_CONFIG points test_agent_config_models at another agent config (a fixture).
+AGENT_CONFIG="${AGENT_CONFIG:-$STACK/data/hermes/config.yaml}"
 LITELLM_MODELS=""
 if [ -f "$STACK/config/litellm.yaml" ]; then
   LITELLM_MODELS=$(litellm_models "$STACK/config/litellm.yaml")
@@ -129,11 +148,32 @@ test_fallback_model() {
 
 test_agent_config_models() {
   local names n
-  names=$(agent_models "$STACK/data/hermes/config.yaml" 2>/dev/null || true)
+  names=$(agent_models "$AGENT_CONFIG" 2>/dev/null || true)
   echo "  models named by the installed agent config: $(echo $names)"
+  assert_eq "yes" "$([ -n "$names" ] && echo yes || echo no)" "models were read from the agent config"
   for n in $names; do
     assert_eq "yes" "$(in_litellm "$n")" "agent config model '$n' is a LiteLLM model"
   done
+}
+
+test_agent_models_extraction() {
+  # The extraction itself: quoted values and trailing comments count, empty values do not.
+  local f="$WORK/agent-forms.yaml"
+  cat >"$f" <<'Y'
+model:
+  default: "one"   # double quotes and a comment
+fallback_model:
+  model: 'two'
+compression:
+  summary_model: three # comment, no quotes
+auxiliary:
+  vision:
+    model: ''
+  web_extract:
+    model: four
+  # model: five
+Y
+  assert_eq "four one three two" "$(echo $(agent_models "$f"))" "quoted values and trailing comments are read"
 }
 
 test_pull_hints() {
@@ -156,6 +196,7 @@ run_test "setup writes both configs" test_setup_wrote_configs
 run_test "names existing installs use" test_names_of_existing_installs
 run_test "configure.sh brain choices" test_brain_choices
 run_test "fallback_model" test_fallback_model
+run_test "agent config model extraction" test_agent_models_extraction
 run_test "models in the agent config" test_agent_config_models
 run_test "pull hints" test_pull_hints
 
