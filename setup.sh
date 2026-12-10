@@ -330,6 +330,46 @@ model_list:
       model: ollama/hermes3:8b
       api_base: http://hermes-ollama:11434
 
+  # The names configure.sh offers as the brain and data/hermes/config.yaml uses for its
+  # fallback and helper models. Same entries as templates/litellm.yaml.
+  - model_name: nemotron-free
+    litellm_params:
+      model: openai/nvidia/nemotron-3-super-120b-a12b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      api_base: https://openrouter.ai/api/v1
+    model_info:
+      max_tokens: 262144
+
+  - model_name: llama70b-free
+    litellm_params:
+      model: openai/meta-llama/llama-3.3-70b-instruct:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      api_base: https://openrouter.ai/api/v1
+
+  - model_name: step-flash-free
+    litellm_params:
+      model: openai/stepfun/step-3.5-flash:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      api_base: https://openrouter.ai/api/v1
+      extra_body:
+        reasoning:
+          exclude: true
+
+  # Local helper models. Pull each once: docker exec hermes-ollama ollama pull qwen3.5:4b
+  - model_name: hermes3-8b
+    litellm_params:
+      model: ollama/hermes3:8b
+      api_base: http://hermes-ollama:11434
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+
+  - model_name: qwen35-4b
+    litellm_params:
+      model: ollama/qwen3.5:4b
+      api_base: http://hermes-ollama:11434
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+
 fallbacks:
   - brain: [fallback-large, fallback-medium]
 
