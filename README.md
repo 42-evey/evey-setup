@@ -230,11 +230,14 @@ hermes-stack/
 
 ### Models
 
-The default setup uses entirely free models:
+The default setup uses entirely free models. `setup.sh` writes them to `config/litellm.yaml` under these names:
 
-- **Brain**: MiMo-V2-Pro via OpenRouter (free, 1M context)
-- **Fallbacks**: Nemotron Ultra 253B, Llama 3.3 70B, Step Flash, Qwen Coder, Gemma 27B, Mistral Small, GLM-4.5 Air (all free)
-- **Local**: Ollama with hermes3:8b and qwen3.5:4b (pull after install)
+- **Brain** (`brain`): MiMo-V2-Pro via OpenRouter (free, 1M context)
+- **Fallbacks for the brain** (`fallback-large`, `fallback-medium`): Nemotron Ultra 253B, Llama 3.3 70B (both free)
+- **Other brain choices in `configure.sh`** (`nemotron-free`, `llama70b-free`, `step-flash-free`): Nemotron 3 Super 120B, Llama 3.3 70B, Step 3.5 Flash (all free). `nemotron-free` is also the agent's `fallback_model`
+- **Local** (`local` and `hermes3-8b`, `qwen35-4b`): Ollama with hermes3:8b and qwen3.5:4b. The installer does not download them, so pull both after install. The agent config uses `qwen35-4b` for compression, cheap routing and background tasks
+
+`templates/litellm.yaml` is a larger reference config (8 OpenRouter models and 2 local ones). The installer does not copy it; take entries from it as you need them.
 
 Daily cost: **$0**.
 
@@ -282,7 +285,8 @@ docker compose ps                              # all services
 bash verify.sh                                 # full wiring doctor + auto autonomy on PASS
 
 # Models
-docker exec hermes-ollama ollama pull hermes3:8b    # pull a local model
+docker exec hermes-ollama ollama pull hermes3:8b    # local brain (local, hermes3-8b)
+docker exec hermes-ollama ollama pull qwen3.5:4b    # helper model (qwen35-4b)
 docker exec hermes-ollama ollama list               # list local models
 ```
 
@@ -373,7 +377,7 @@ evey-setup/
     docker-compose.base.yml       # 3 services (agent + LiteLLM + Ollama)
     docker-compose.services.yml   # 7 services (+ MQTT, SearXNG, Qdrant, ntfy)
     docker-compose.full.yml       # 12+ services (+ n8n, Langfuse, Uptime Kuma)
-    litellm.yaml                  # Full model routing config (8 free + 2 local models)
+    litellm.yaml                  # Reference model routing (8 OpenRouter + 2 local models); not installed
     config.yaml                   # Agent configuration template
     soul.md                       # Agent personality template
     identity.seed.toml            # The identity tokens customize.sh looks for
