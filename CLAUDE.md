@@ -112,6 +112,7 @@ docker exec hermes-agent hermes cron list  # See cron jobs
 bash install-plugins.sh    # Re-run to add more categories
 # Or manually:
 cp -r plugin-dir/ data/hermes/plugins/
+docker exec hermes-agent hermes plugins enable plugin-dir   # a copied plugin stays off until enabled
 docker compose restart hermes-agent
 ```
 
