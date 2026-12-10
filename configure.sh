@@ -24,7 +24,7 @@ else
             echo -en "${CYAN}[configure]${NC} ${prompt}: "
         fi
         read -r REPLY
-        [ -z "$REPLY" ] && REPLY="$default"
+        if [ -z "$REPLY" ]; then REPLY="$default"; fi
     }
     is_yes() { [ "${YES:-0}" = "1" ] || [ "${NON_INTERACTIVE:-0}" = "1" ]; }
     safe_ask() { if is_yes; then REPLY="${2:-}"; else ask "$@"; fi; }

@@ -20,7 +20,9 @@ ask()  {
         echo -en "${CYAN}[hermes-setup]${NC} ${prompt}: "
     fi
     read -r REPLY
-    [ -z "$REPLY" ] && REPLY="$default"
+    # An if, not "[ -z ] && ...": that form returns 1 for a typed answer, which ends a
+    # script running under set -e.
+    if [ -z "$REPLY" ]; then REPLY="$default"; fi
 }
 
 # Non-interactive mode support (set YES=1 or NON_INTERACTIVE=1 before calls, or via --yes in callers)

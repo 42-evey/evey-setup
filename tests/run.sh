@@ -5,6 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 echo "=== evey-setup tests ==="
 bash ./test_noninteractive.sh || FAIL=1
+bash ./test_ask.sh || FAIL=1
 bash ./test_config_schema.sh || FAIL=1
 bash ./test_compose_paths.sh || FAIL=1
 bash ./test_compose_service_urls.sh || FAIL=1

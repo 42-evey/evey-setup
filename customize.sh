@@ -23,7 +23,7 @@ else
   ask()  {
     local p="$1" d="${2:-}"
     if [ -n "$d" ]; then echo -en "${CYAN}[customize]${NC} ${p} [${d}]: "; else echo -en "${CYAN}[customize]${NC} ${p}: "; fi
-    read -r REPLY; [ -z "$REPLY" ] && REPLY="$d"
+    read -r REPLY; if [ -z "$REPLY" ]; then REPLY="$d"; fi
   }
   is_yes() { [ "${YES:-0}" = "1" ] || [ "${NON_INTERACTIVE:-0}" = "1" ]; }
   safe_ask() { if is_yes; then REPLY="${2:-}"; else ask "$@"; fi; }
