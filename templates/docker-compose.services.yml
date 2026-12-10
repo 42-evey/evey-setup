@@ -41,6 +41,8 @@ services:
       MQTT_PORT: "1883"
       SEARXNG_URL: http://hermes-searxng:8080
       QDRANT_URL: http://hermes-qdrant:6333
+      OLLAMA_URL: http://hermes-ollama:11434
+      NTFY_URL: http://hermes-ntfy:80
       SESSION_IDLE_MINUTES: "240"
       SESSION_RESET_HOUR: "3"
       TZ: ${TZ:-UTC}

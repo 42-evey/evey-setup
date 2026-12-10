@@ -7,6 +7,7 @@ echo "=== evey-setup tests ==="
 bash ./test_noninteractive.sh || FAIL=1
 bash ./test_config_schema.sh || FAIL=1
 bash ./test_compose_paths.sh || FAIL=1
+bash ./test_compose_service_urls.sh || FAIL=1
 bash ./test_model_names.sh || FAIL=1
 # verify test has mocks, run it
 bash ./test_verify.sh || FAIL=1
