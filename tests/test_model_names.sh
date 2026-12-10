@@ -8,6 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/test_helpers.sh"
 
 CONFIGURE="${SCRIPT_DIR}/../configure.sh"
+SERVICES="${SCRIPT_DIR}/../setup-services.sh"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 STACK="$WORK/mystack"
@@ -70,6 +71,25 @@ in_litellm() {
   echo no
 }
 
+# Ollama models a LiteLLM config routes to (commented-out entries do not count)
+ollama_routes() {
+  sed -n 's/^ *model: *ollama\/\([^ #]*\).*/\1/p' "$1" | sort -u
+}
+
+# Models a script tells the user to pull
+pull_hints() {
+  sed -n 's/^ *echo .*ollama pull \([^ "]*\).*/\1/p' "$1" | sort -u
+}
+
+# in_list <word> <list>
+in_list() {
+  local m
+  for m in $2; do
+    if [ "$m" = "$1" ]; then echo yes; return 0; fi
+  done
+  echo no
+}
+
 run_setup
 LITELLM_MODELS=""
 if [ -f "$STACK/config/litellm.yaml" ]; then
@@ -116,10 +136,27 @@ test_agent_config_models() {
   done
 }
 
+test_pull_hints() {
+  # The models setup-services.sh says to pull are the ones LiteLLM routes to Ollama.
+  local routes hints m
+  routes=$(ollama_routes "$STACK/config/litellm.yaml" 2>/dev/null || true)
+  hints=$(pull_hints "$SERVICES")
+  echo "  Ollama models LiteLLM routes to: $(echo $routes)"
+  echo "  models setup-services.sh says to pull: $(echo $hints)"
+  assert_eq "yes" "$([ -n "$routes" ] && echo yes || echo no)" "Ollama routes were read from config/litellm.yaml"
+  for m in $routes; do
+    assert_eq "yes" "$(in_list "$m" "$hints")" "setup-services.sh says to pull '$m'"
+  done
+  for m in $hints; do
+    assert_eq "yes" "$(in_list "$m" "$routes")" "pull hint '$m' is a model LiteLLM routes to"
+  done
+}
+
 run_test "setup writes both configs" test_setup_wrote_configs
 run_test "names existing installs use" test_names_of_existing_installs
 run_test "configure.sh brain choices" test_brain_choices
 run_test "fallback_model" test_fallback_model
 run_test "models in the agent config" test_agent_config_models
+run_test "pull hints" test_pull_hints
 
 finish_tests
