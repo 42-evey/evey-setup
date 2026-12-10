@@ -176,7 +176,7 @@ Choose a stack tier (base/services/full), check port availability, detect GPU, c
 bash install-plugins.sh
 ```
 
-Interactive (or --plugins all|core,extra...) category menu. Select which plugin groups to install (core, observability, social, memory, quality, extra). Clones from the plugin repository and copies selected plugins into the agent data directory. (Host-specific plugins are opt-in via selection.)
+Interactive (or --plugins all|core,extra...) category menu. Select which plugin groups to install (core, observability, social, memory, quality, extra). Clones from the plugin repository, copies the selected plugins into the agent data directory and enables each one with `hermes plugins enable` inside the `hermes-agent` container. If that container is not running, the plugins are copied but stay disabled, and the script prints the command to enable them. (Host-specific plugins are opt-in via selection.)
 
 ### Phase 4: Configuration
 
@@ -314,6 +314,8 @@ docker exec hermes-ollama ollama list               # list local models
 
 ### Plugins not loading
 - Plugins go in `data/hermes/plugins/`
+- A copied plugin stays off until it is enabled: `docker exec hermes-agent hermes plugins enable <name>` (`install-plugins.sh` does this when the agent is running)
+- Check each plugin's load state: `docker exec hermes-agent hermes plugins list`
 - Restart the agent after installing: `docker compose restart hermes-agent`
 - Check plugin README files for any required config.yaml changes
 
