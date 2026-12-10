@@ -1,0 +1,125 @@
+#!/bin/bash
+# Every model name the installer can put in the agent config has to be a model_name in
+# the LiteLLM config that setup.sh writes. LiteLLM rejects a name it does not have, so a
+# brain choice, fallback or helper model outside that list is an agent that cannot answer.
+
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPT_DIR}/test_helpers.sh"
+
+CONFIGURE="${SCRIPT_DIR}/../configure.sh"
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+STACK="$WORK/mystack"
+
+# setup.sh --yes into a scratch dir. docker, git, df, ss, netstat and curl are stubs, as in
+# test_noninteractive.sh, so nothing is cloned or started.
+run_setup() {
+  local mockb="$WORK/bin"
+  mkdir -p "$mockb"
+  cat >"$mockb/docker" <<'D'
+#!/bin/sh
+case "$1" in
+  version) echo "24.1.0"; exit 0 ;;
+  *) exit 0 ;;
+esac
+D
+  cat >"$mockb/git" <<'G'
+#!/bin/sh
+if [ "$1" = "clone" ]; then
+  tgt=""
+  for a in "$@"; do tgt="$a"; done
+  mkdir -p "$tgt" "$tgt/hermes_cli" "$tgt/.git" 2>/dev/null || true
+fi
+exit 0
+G
+  local c
+  for c in df ss netstat curl; do printf '#!/bin/sh\nexit 0\n' > "$mockb/$c"; done
+  chmod +x "$mockb"/*
+  ( PATH="$mockb:$PATH" YES=1 OPENROUTER_API_KEY=sk-foo \
+      bash "${SCRIPT_DIR}/../setup.sh" "$STACK" ) >/dev/null 2>&1 || true
+  # setup.sh leaves its state file beside the scripts
+  rm -f "${SCRIPT_DIR}/../.setup-state" 2>/dev/null || true
+}
+
+# model_name entries of a LiteLLM config (commented-out entries do not count)
+litellm_models() {
+  sed -n 's/^ *- model_name: *\([^ #]*\).*/\1/p' "$1"
+}
+
+# Every literal configure.sh can assign to BRAIN_MODEL (the custom choice is free text)
+brain_choices() {
+  sed -n 's/.*BRAIN_MODEL="\([^"$]*\)".*/\1/p' "$1" | sort -u
+}
+
+# fallback_model.model of an agent config
+fallback_model() {
+  awk '/^fallback_model:/{on=1; next} on && /^[^ #]/{exit} on && $1=="model:"{print $2; exit}' "$1"
+}
+
+# Every model the agent config names: model.default, and each model: / summary_model: value
+agent_models() {
+  sed -n 's/^ *\(model\|summary_model\|default\): *\([A-Za-z0-9][A-Za-z0-9._:\/-]*\) *$/\2/p' "$1" | sort -u
+}
+
+in_litellm() {
+  local m
+  for m in $LITELLM_MODELS; do
+    if [ "$m" = "$1" ]; then echo yes; return 0; fi
+  done
+  echo no
+}
+
+run_setup
+LITELLM_MODELS=""
+if [ -f "$STACK/config/litellm.yaml" ]; then
+  LITELLM_MODELS=$(litellm_models "$STACK/config/litellm.yaml")
+fi
+
+test_setup_wrote_configs() {
+  assert_file_exists "$STACK/config/litellm.yaml" "setup --yes writes config/litellm.yaml"
+  assert_file_exists "$STACK/data/hermes/config.yaml" "setup --yes writes data/hermes/config.yaml"
+  echo "  LiteLLM models: $(echo $LITELLM_MODELS)"
+}
+
+test_names_of_existing_installs() {
+  # A config.yaml written by an earlier install may point at any of these.
+  local n
+  for n in brain fallback-large fallback-medium local; do
+    assert_eq "yes" "$(in_litellm "$n")" "'$n' is still a LiteLLM model"
+  done
+}
+
+test_brain_choices() {
+  local choices n
+  choices=$(brain_choices "$CONFIGURE")
+  echo "  configure.sh brain choices: $(echo $choices)"
+  assert_contains "brain" "$choices" "brain choices were read from configure.sh"
+  for n in $choices; do
+    assert_eq "yes" "$(in_litellm "$n")" "brain choice '$n' is a LiteLLM model"
+  done
+}
+
+test_fallback_model() {
+  local fb
+  fb=$(fallback_model "$STACK/data/hermes/config.yaml" 2>/dev/null || true)
+  assert_eq "yes" "$([ -n "$fb" ] && echo yes || echo no)" "the installed agent config has a fallback_model"
+  assert_eq "yes" "$(in_litellm "$fb")" "fallback_model '$fb' is a LiteLLM model"
+}
+
+test_agent_config_models() {
+  local names n
+  names=$(agent_models "$STACK/data/hermes/config.yaml" 2>/dev/null || true)
+  echo "  models named by the installed agent config: $(echo $names)"
+  for n in $names; do
+    assert_eq "yes" "$(in_litellm "$n")" "agent config model '$n' is a LiteLLM model"
+  done
+}
+
+run_test "setup writes both configs" test_setup_wrote_configs
+run_test "names existing installs use" test_names_of_existing_installs
+run_test "configure.sh brain choices" test_brain_choices
+run_test "fallback_model" test_fallback_model
+run_test "models in the agent config" test_agent_config_models
+
+finish_tests
