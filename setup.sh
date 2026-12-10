@@ -370,8 +370,11 @@ model_list:
       input_cost_per_token: 0
       output_cost_per_token: 0
 
-fallbacks:
-  - brain: [fallback-large, fallback-medium]
+# If brain fails, these are tried in order. LiteLLM reads fallbacks under router_settings
+# (or litellm_settings); a key of its own beside model_list is not read.
+router_settings:
+  fallbacks:
+    - brain: [fallback-large, fallback-medium]
 
 litellm_settings:
   max_budget: 10.0

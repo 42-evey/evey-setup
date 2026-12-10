@@ -115,15 +115,15 @@ model_list:
   #     cf-aig-authorization: os.environ/CF_AIG_AUTH_HEADER
 
 # ── FALLBACK CHAINS ──────────────────────────────────────────
-# If brain fails, try these models in order
-fallbacks:
-  - brain: [nemotron-free, llama70b-free, step-flash-free]
-  - nemotron-free: [llama70b-free, gemma27b-free]
-  - llama70b-free: [nemotron-free, gemma27b-free]
-  - qwen-coder-free: [step-flash-free, nemotron-free]
-
+# If brain fails, try these models in order. LiteLLM reads fallbacks under router_settings
+# (or litellm_settings); a key of its own beside model_list is not read.
 router_settings:
   routing_strategy: simple-shuffle
+  fallbacks:
+    - brain: [nemotron-free, llama70b-free, step-flash-free]
+    - nemotron-free: [llama70b-free, gemma27b-free]
+    - llama70b-free: [nemotron-free, gemma27b-free]
+    - qwen-coder-free: [step-flash-free, nemotron-free]
 
 # ── BUDGET & LIMITS ──────────────────────────────────────────
 litellm_settings:

@@ -108,6 +108,31 @@ pull_hints() {
   sed -n 's/^ *echo .*ollama pull \([^ "]*\).*/\1/p' "$1" | sort -u
 }
 
+# The section of a LiteLLM config its fallbacks key sits under: "top" when it is a key of its
+# own, beside model_list
+fallbacks_section() {
+  awk '
+    /^[a-z_]+:/ { section = $1; sub(/:.*/, "", section) }
+    /^fallbacks:/ { print "top"; exit }
+    /^[ \t]+fallbacks:/ { print section; exit }' "$1"
+}
+
+# Every model a LiteLLM config's fallback chains name, the one that fails and the ones tried
+fallback_names() {
+  awk '
+    /^[ \t]*fallbacks:/ { on = 1; next }
+    on && /^[ \t]*$/ { next }
+    on && /^[ \t]*-/ {
+      line = $0
+      sub(/^[ \t]*-[ \t]*/, "", line)
+      gsub(/[][,:{}"]/, " ", line)
+      n = split(line, parts, /[ \t]+/)
+      for (i = 1; i <= n; i++) if (parts[i] != "") print parts[i]
+      next
+    }
+    on { exit }' "$1" | sort -u
+}
+
 # in_list <word> <list>
 in_list() {
   local m
@@ -206,6 +231,34 @@ test_pull_hints() {
   done
 }
 
+test_fallbacks_where_litellm_reads_them() {
+  # LiteLLM's documentation places fallbacks under router_settings or litellm_settings. A key
+  # of its own beside model_list is none of the sections the proxy reads, so chains written
+  # there are never tried.
+  local f="$STACK/config/litellm.yaml" where names m
+  where=$(fallbacks_section "$f" 2>/dev/null || true)
+  names=$(fallback_names "$f" 2>/dev/null || true)
+  echo "  fallbacks sit under: ${where:-nothing}; models in the chains: $(echo $names)"
+  assert_eq "yes" "$(in_list "${where:-none}" "router_settings litellm_settings")" "the generated config's fallbacks sit under router_settings or litellm_settings"
+  assert_eq "yes" "$([ -n "$names" ] && echo yes || echo no)" "the fallback chains were read"
+  for m in $names; do
+    assert_eq "yes" "$(in_litellm "$m")" "fallback chain model '$m' is a LiteLLM model"
+  done
+}
+
+test_template_fallbacks() {
+  # The reference template is what a user copies from, so it is held to the same two rules.
+  local f="${SCRIPT_DIR}/../templates/litellm.yaml" where names models m
+  where=$(fallbacks_section "$f")
+  names=$(fallback_names "$f")
+  models=$(litellm_models "$f")
+  echo "  template fallbacks sit under: ${where:-nothing}; models in the chains: $(echo $names)"
+  assert_eq "yes" "$(in_list "${where:-none}" "router_settings litellm_settings")" "the template's fallbacks sit under router_settings or litellm_settings"
+  for m in $names; do
+    assert_eq "yes" "$(in_list "$m" "$models")" "template fallback chain model '$m' is a model the template defines"
+  done
+}
+
 run_test "setup writes both configs" test_setup_wrote_configs
 run_test "names existing installs use" test_names_of_existing_installs
 run_test "configure.sh brain choices" test_brain_choices
@@ -213,5 +266,7 @@ run_test "fallback_model" test_fallback_model
 run_test "agent config model extraction" test_agent_models_extraction
 run_test "models in the agent config" test_agent_config_models
 run_test "pull hints" test_pull_hints
+run_test "fallbacks where LiteLLM reads them" test_fallbacks_where_litellm_reads_them
+run_test "template fallbacks" test_template_fallbacks
 
 finish_tests
