@@ -12,7 +12,7 @@ bash configure.sh          # Phase 4: brain model, compression, crons, SOUL.md
 
 ## Directory After Install
 ```
-~/evey-stack/
+~/hermes-stack/
 ├── config/litellm.yaml         # Model routing (edit to add models)
 ├── data/hermes/config.yaml     # Agent config
 ├── data/hermes/plugins/        # Installed plugins
@@ -63,7 +63,7 @@ Add to your Claude Code settings (`.claude/settings.json`) so you automatically 
     "UserPromptSubmit": [{
       "hooks": [{
         "type": "command",
-        "command": "python3 /path/to/evey-stack/scripts/bridge-hook.py UserPromptSubmit",
+        "command": "python3 /path/to/hermes-stack/scripts/bridge-hook.py UserPromptSubmit",
         "timeout": 5
       }]
     }]
@@ -120,7 +120,7 @@ Edit `docker-compose.yml` or re-run `bash setup-services.sh` with a higher tier.
 
 ## Updating
 ```bash
-cd ~/evey-stack/src/hermes-agent && git pull
+cd ~/hermes-stack/src/hermes-agent && git pull
 docker compose build hermes-agent
 docker compose up -d --force-recreate hermes-agent
 ```
