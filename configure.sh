@@ -128,6 +128,21 @@ case "$REPLY" in
 esac
 
 log "Brain model: $BRAIN_DESC"
+
+# LiteLLM rejects a model name its config does not define. A stack set up before setup.sh
+# wrote the full model list has only four names, so check the choice against the file.
+if [ -f "$LITELLM_FILE" ]; then
+    LITELLM_NAMES="$(sed -n 's/^ *- model_name: *\([^ #]*\).*/\1/p' "$LITELLM_FILE" 2>/dev/null | tr '\n' ' ' || true)"
+    case " $LITELLM_NAMES" in
+        *" $BRAIN_MODEL "*) ;;
+        *)
+            warn "'$BRAIN_MODEL' is not defined in $LITELLM_FILE, so LiteLLM will reject it."
+            warn "  That file has: ${LITELLM_NAMES:-no models}"
+            warn "  Re-running setup.sh writes the full model list. It also rewrites .env, so back that up first."
+            warn "  Or add a '$BRAIN_MODEL' entry to that file by hand. Continuing with '$BRAIN_MODEL'."
+            ;;
+    esac
+fi
 echo ""
 
 # ══════════════════════════════════════════════════════════════
