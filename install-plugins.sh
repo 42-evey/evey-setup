@@ -81,7 +81,7 @@ SOCIAL_PLUGINS=(
 
 MEMORY_PLUGINS=(
     "evey-memory-adaptive:Memory Adaptive — context-aware memory management"
-    "evey-memory-consolidate:Memory Consolidate — merge and compress old memories"
+    "evey-memory-consolidate:Memory Consolidate — daily facts from Langfuse traces into MEMORY.md and Qdrant"
     "evey-learner:Learner — extract lessons from interactions"
     "evey-habits:Habits — track user patterns and preferences"
 )
@@ -90,19 +90,19 @@ QUALITY_PLUGINS=(
     "evey-reflect:Reflect — post-task self-evaluation"
     "evey-validate:Validate — output quality scoring before delivery"
     "evey-council:Council — multi-model consensus on decisions"
-    "evey-email-guard:Email Guard — review outbound emails before sending"
+    "evey-email-guard:Email Guard — screen incoming email for prompt injection"
 )
 
 EXTRA_PLUGINS=(
     "evey-autonomy:Autonomy — autonomous decide/plan/reflect cycle"
     "evey-research:Research — structured web research with sources"
     "evey-scheduler:Scheduler — user schedule management"
-    "evey-digest:Digest — weekly summary and report generation"
+    "evey-digest:Digest — morning digest of costs, cron health, bridge tasks, goals and alerts"
     "evey-delegation-score:Delegation Score — rate and track delegation quality"
     "evey-identity:Identity — agent self-awareness and persona"
-    "evey-session-guard:Session Guard — session timeout and reset management"
+    "evey-session-guard:Session Guard — checkpoint critical context before compression or long tasks"
     "evey-telegram-ux:Telegram UX — enhanced Telegram formatting"
-    "evey-sandbox:Sandbox — safe code execution environment"
+    "evey-sandbox:Sandbox — read and search approved folders with PII scrubbed (no code execution)"
     "evey-cache:Cache — response caching for repeated queries"
 )
 
