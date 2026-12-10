@@ -62,18 +62,16 @@ test_tier_from_env_arg() {
 }
 
 test_plugins_all_selection() {
-  # Real test of plugin selection logic (not stub): --plugins all selects all defined plugins (29)
-  # Parses the category arrays + selection code from install-plugins.sh (no net, no clone)
-  local count
-  count=$(bash -c '
+  # --plugins all selects every plugin install-plugins.sh defines (29). The six category
+  # arrays are read out of the script itself (no net, no clone), so a change to the
+  # installer's list is what this test sees. INSTALL_PLUGINS_SH points it at another copy.
+  local installer="${INSTALL_PLUGINS_SH:-${SCRIPT_DIR}/../install-plugins.sh}"
+  local arrays count
+  arrays=$(sed -n '/^[A-Z_]*_PLUGINS=($/,/^)$/p' "$installer")
+  assert_eq "6" "$(printf '%s\n' "$arrays" | grep -c '_PLUGINS=($' || true)" "six category arrays read from install-plugins.sh"
+  count=$(PLUGIN_ARRAYS="$arrays" bash -c '
     set -euo pipefail
-    # minimal redefs of plugin arrays + selection logic (sourced behavior)
-    CORE_PLUGINS=("evey-bridge:1" "evey-goals:1" "evey-delegate-model:1" "evey-status:1" "evey-cost-guard:1")
-    OBSERVABILITY_PLUGINS=("evey-telemetry:1" "evey-watchdog:1" "evey-mqtt:1")
-    SOCIAL_PLUGINS=("evey-moltbook:1" "evey-proactive:1" "evey-news:1")
-    MEMORY_PLUGINS=("evey-memory-adaptive:1" "evey-memory-consolidate:1" "evey-learner:1" "evey-habits:1")
-    QUALITY_PLUGINS=("evey-reflect:1" "evey-validate:1" "evey-council:1" "evey-email-guard:1")
-    EXTRA_PLUGINS=("evey-autonomy:1" "evey-research:1" "evey-scheduler:1" "evey-digest:1" "evey-delegation-score:1" "evey-identity:1" "evey-session-guard:1" "evey-telegram-ux:1" "evey-sandbox:1" "evey-cache:1")
+    eval "$PLUGIN_ARRAYS"
     PLUGINS_SPEC="all"
     YES=1
     SELECTION="$PLUGINS_SPEC"
@@ -134,7 +132,7 @@ test_plugins_all_selection() {
     done
     echo ${#UNIQUE_SELECTED[@]}
   ')
-  assert_eq "29" "$count" "all selects full plugin count (29 defined, reconciled)"
+  assert_eq "29" "$count" "all selects every plugin install-plugins.sh defines (29)"
 }
 
 test_yes_skips_prompt() {
