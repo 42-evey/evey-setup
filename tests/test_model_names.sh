@@ -12,6 +12,8 @@ SERVICES="${SCRIPT_DIR}/../setup-services.sh"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 STACK="$WORK/mystack"
+REPO_COPY="$WORK/repo"
+CHECKOUT_STATE="${SCRIPT_DIR}/../.setup-state"
 
 # setup.sh --yes into a scratch dir. docker, git, df, ss, netstat and curl are stubs, as in
 # test_noninteractive.sh, so nothing is cloned or started.
@@ -37,10 +39,18 @@ G
   local c
   for c in df ss netstat curl; do printf '#!/bin/sh\nexit 0\n' > "$mockb/$c"; done
   chmod +x "$mockb"/*
+  # setup.sh writes .setup-state beside itself, so it runs from a copy: a real checkout may
+  # hold the user's own state file, and the suite must not write there.
+  mkdir -p "$REPO_COPY"
+  cp "${SCRIPT_DIR}/../setup.sh" "$REPO_COPY/"
+  cp -R "${SCRIPT_DIR}/../lib" "${SCRIPT_DIR}/../templates" "$REPO_COPY/"
   ( PATH="$mockb:$PATH" YES=1 OPENROUTER_API_KEY=sk-foo \
-      bash "${SCRIPT_DIR}/../setup.sh" "$STACK" ) >/dev/null 2>&1 || true
-  # setup.sh leaves its state file beside the scripts
-  rm -f "${SCRIPT_DIR}/../.setup-state" 2>/dev/null || true
+      bash "$REPO_COPY/setup.sh" "$STACK" ) >/dev/null 2>&1 || true
+}
+
+# cksum of a file, or "absent"
+state_sum() {
+  if [ -f "$1" ]; then cksum < "$1"; else echo absent; fi
 }
 
 # model_name entries of a LiteLLM config (commented-out entries do not count)
@@ -107,7 +117,9 @@ in_list() {
   echo no
 }
 
+STATE_BEFORE=$(state_sum "$CHECKOUT_STATE")
 run_setup
+STATE_AFTER=$(state_sum "$CHECKOUT_STATE")
 # AGENT_CONFIG points test_agent_config_models at another agent config (a fixture).
 AGENT_CONFIG="${AGENT_CONFIG:-$STACK/data/hermes/config.yaml}"
 LITELLM_MODELS=""
@@ -118,6 +130,8 @@ fi
 test_setup_wrote_configs() {
   assert_file_exists "$STACK/config/litellm.yaml" "setup --yes writes config/litellm.yaml"
   assert_file_exists "$STACK/data/hermes/config.yaml" "setup --yes writes data/hermes/config.yaml"
+  assert_file_exists "$REPO_COPY/.setup-state" "setup wrote its state beside the copy it ran from"
+  assert_eq "$STATE_BEFORE" "$STATE_AFTER" "the checkout's .setup-state is as it was"
   echo "  LiteLLM models: $(echo $LITELLM_MODELS)"
 }
 

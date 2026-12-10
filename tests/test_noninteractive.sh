@@ -271,19 +271,26 @@ exit 0
 G
   chmod +x "$mockb/git"
   for c in df ss netstat curl; do printf '#!/bin/sh\nexit 0\n' > "$mockb/$c"; chmod +x "$mockb/$c"; done
+  # setup.sh writes .setup-state beside itself, so it runs from a copy: a real checkout may
+  # hold the user's own state file, and the suite must not write there.
+  local repo="$tmp/repo" state="$SCRIPT_DIR/../.setup-state" before after
+  mkdir -p "$repo"
+  cp "$SCRIPT_DIR/../setup.sh" "$repo/"
+  cp -R "$SCRIPT_DIR/../lib" "$SCRIPT_DIR/../templates" "$repo/"
+  before=$(if [ -f "$state" ]; then cksum < "$state"; else echo absent; fi)
   # run setup non-int with explicit dir (avoids HOME default issues)
   ( PATH="$mockb:$PATH" YES=1 OPENROUTER_API_KEY=sk-foo bash -c '
     set -euo pipefail
-    bash "'"$SCRIPT_DIR/../setup.sh"'" "'"$tmp/mystack"'" 2>&1 || echo "SETUP_RC:$?"
+    bash "'"$repo/setup.sh"'" "'"$tmp/mystack"'" 2>&1 || echo "SETUP_RC:$?"
   ' ) >/dev/null 2>&1 || true
-  # cleanup state left in script dir
-  rm -f "$SCRIPT_DIR/../.setup-state" 2>/dev/null || true
+  after=$(if [ -f "$state" ]; then cksum < "$state"; else echo absent; fi)
   local has_cfg=0 has_claude=0
   [ -f "$tmp/mystack/data/hermes/config.yaml" ] && has_cfg=1
   [ -d "$tmp/mystack/data/claude-bridge" ] && has_claude=1
   rm -rf "$tmp" "$mockb"
   assert_eq "1" "$has_cfg" "setup --yes creates data/hermes/config.yaml"
   assert_eq "0" "$has_claude" "setup does not create claude-bridge unconditionally (gated)"
+  assert_eq "$before" "$after" "the checkout's .setup-state is as it was"
 }
 
 run_test "env overrides" test_env_overrides_ask
