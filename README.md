@@ -255,7 +255,7 @@ bash install-plugins.sh
 | **Core** | bridge, goals, delegate-model, status, cost-guard | Essential agent capabilities |
 | **Observability** | telemetry, watchdog, mqtt | Monitoring and alerting |
 | **Social** | moltbook, proactive, news | User engagement and content |
-| **Memory** | memory-adaptive, consolidate, learner, habits | Persistent memory management |
+| **Memory** | memory-adaptive, memory-consolidate, learner, habits | Persistent memory management |
 | **Quality** | reflect, validate, council, email-guard | Output validation and review |
 | **Extra** | autonomy, research, scheduler, digest, delegation-score, identity, session-guard, telegram-ux, sandbox, cache | Extended capabilities |
 
