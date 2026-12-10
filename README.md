@@ -355,12 +355,20 @@ Every service port binds to `127.0.0.1`, meaning traffic never leaves your machi
 
 ```
 evey-setup/
+  install.sh               # Runs the 4 phases in sequence
   setup.sh                 # Phase 1: prerequisites, scaffold, secrets, config files
   setup-services.sh        # Phase 2: tier selection, docker-compose, start containers
   install-plugins.sh       # Phase 3: interactive plugin installer by category
   configure.sh             # Phase 4: brain model, compression, cron, personality wizard
+  verify.sh                # Wiring doctor: PASS/FAIL per check, enables autonomy on PASS
+  customize.sh             # Rebrand the stack to another owner identity (docs/CUSTOMIZE.md)
   lib/
     common.sh              # Shared helpers (colors, logging, key generation, port checks)
+    identity.sh            # Engine behind customize.sh (scan, classify, rewrite, ledger, verify)
+  docs/
+    CUSTOMIZE.md           # How customize.sh works
+  tests/
+    run.sh                 # Runs every test, offline: bash tests/run.sh
   templates/
     docker-compose.base.yml       # 3 services (agent + LiteLLM + Ollama)
     docker-compose.services.yml   # 7 services (+ MQTT, SearXNG, Qdrant, ntfy)
@@ -368,8 +376,11 @@ evey-setup/
     litellm.yaml                  # Full model routing config (8 free + 2 local models)
     config.yaml                   # Agent configuration template
     soul.md                       # Agent personality template
+    identity.seed.toml            # The identity tokens customize.sh looks for
+    identity.toml.example         # Commented target identity for customize.sh
     .env.template                 # Environment variable reference
     .gitignore                    # Safe gitignore defaults
+  CLAUDE.md                # Notes for a Claude Code session working on the stack
   README.md
   LICENSE
 ```
